@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>可视化展示平台 - 022340608</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        .app {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        /* 头部样式 */
+        .header {
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+            color: white;
+            padding: 1rem 0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .tag {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .main-nav {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .nav-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 500;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .nav-btn.active {
+            background: white;
+            color: #dc2626;
+            border-color: white;
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+        }
+
+        .nav-icon {
+            font-size: 1.2rem;
+        }
+
+        /* 主内容区域 */
+        .main-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 2rem;
+            min-height: calc(100vh - 200px);
+        }
+
+        /* 侧边栏 */
+        .sidebar {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+        }
+
+        .chart-info h3 {
+            color: #dc2626;
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+        }
+
+        .chart-description {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-stats {
+            background: #fef2f2;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            color: #dc2626;
+            font-weight: 600;
+        }
+
+        .controls h4 {
+            color: #dc2626;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+
+        .control-group {
+            margin-bottom: 1rem;
+        }
+
+        .control-group label {
+            display: block;
+            color: #666;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        .control-group select {
+            width: 100%;
+            padding: 0.5rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 6px;
+            background: white;
+            color: #374151;
+            transition: border-color 0.3s ease;
+        }
+
+        .control-group select:focus {
+            outline: none;
+            border-color: #dc2626;
+        }
+
+        /* 图表区域 */
+        .chart-area {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #f3f4f6;
+        }
+
+        .chart-header h2 {
+            color: #dc2626;
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .chart-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .action-btn {
+            background: #dc2626;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .action-btn:hover {
+            background: #b91c1c;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+        }
+
+        .chart-container {
+            height: 500px;
+            position: relative;
+            border: 2px solid #f3f4f6;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .chart-container.fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1000;
+            border: none;
+            border-radius: 0;
+        }
+
+        .chart {
+            width: 100%;
+            height: 100%;
+        }
+
+        .chart-loading {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f4f6;
+            border-left: 4px solid #dc2626;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .chart-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 2rem;
+            padding-top: 1rem;
+            border-top: 2px solid #f3f4f6;
+        }
+
+        .data-source {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .navigation {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .nav-arrow {
+            background: #dc2626;
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-arrow:hover:not(:disabled) {
+            background: #b91c1c;
+            transform: scale(1.1);
+        }
+
+        .nav-arrow:disabled {
+            background: #d1d5db;
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .chart-counter {
+            color: #dc2626;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        /* 底部样式 */
+        .footer {
+            background: #1f2937;
+            color: white;
+            padding: 2rem 0;
+            margin-top: 4rem;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            text-align: center;
+        }
+
+        .footer-content p {
+            margin-bottom: 0.5rem;
+            opacity: 0.8;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+            
+            .sidebar {
+                position: static;
+            }
+            
+            .main-nav {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .nav-btn {
+                padding: 0.5rem 1rem;
+                font-size: 0.9rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .main-content {
+                padding: 1rem;
+            }
+            
+            .chart-header {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+            
+            .chart-footer {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+            
+            .chart-container {
+                height: 400px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .chart-container {
+                height: 300px;
+            }
+            
+            .nav-btn {
+                padding: 0.5rem;
+                font-size: 0.8rem;
+            }
+            
+            .action-btn {
+                padding: 0.5rem 1rem;
+                font-size: 0.9rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+    
+    <script>
+        const { createApp } = Vue;
+        
+        const chartsData = [
+            {
+                title: '正弦余弦曲线',
+                type: 'line',
+                icon: '📈',
+                description: '展示正弦函数和余弦函数在[-π, π]区间内的图像',
+                source: 'Python matplotlib代码转换',
+                dataPoints: 256,
+                data: {
+                    x: Array.from({length: 256}, (_, i) => -Math.PI + (2 * Math.PI * i) / 255),
+                    y1: Array.from({length: 256}, (_, i) => Math.sin(-Math.PI + (2 * Math.PI * i) / 255)),
+                    y2: Array.from({length: 256}, (_, i) => Math.cos(-Math.PI + (2 * Math.PI * i) / 255))
+                }
+            },
+            {
+                title: '正弦余弦曲线(增强版)',
+                type: 'line',
+                icon: '📊',
+                description: '带有完整数学符号和网格的三角函数图像',
+                source: 'Python matplotlib代码转换',
+                dataPoints: 256,
+                data: {
+                    x: Array.from({length: 256}, (_, i) => -Math.PI + (2 * Math.PI * i) / 255),
+                    y1: Array.from({length: 256}, (_, i) => Math.sin(-Math.PI + (2 * Math.PI * i) / 255)),
+                    y2: Array.from({length: 256}, (_, i) => Math.cos(-Math.PI + (2 * Math.PI * i) / 255))
+                }
+            },
+            {
+                title: '电影票房排行',
+                type: 'bar',
+                icon: '🎬',
+                description: '2019年中国电影票房排行榜前15名',
+                source: '公开票房数据',
+                dataPoints: 15,
+                data: {
+                    labels: ["哪吒之魔童降世", "流浪地球", "复仇者联盟4:终局之战", "疯狂的外星人", "飞驰人生", "烈火英雄", "蜘蛛侠:英雄远征", "速度与激情:特别行动", "扫毒2天地对决", "大黄蜂","惊奇队长", "比悲伤更悲伤的故事", "哥斯拉2:怪兽之王", "阿丽塔:战斗天使", "银河补习班"],
+                    values: [48.57, 46.18, 42.05, 21.83, 17.03, 16.70, 14.01, 13.84, 12.85, 11.38, 10.25, 9.46, 9.27, 8.88, 8.64]
+                }
+            },
+            {
+                title: '支付宝月账单',
+                type: 'pie',
+                icon: '💰',
+                description: '模拟支付宝月账单消费分类占比分析',
+                source: '模拟数据',
+                dataPoints: 8,
+                data: {
+                    categories: ['购物', '人情往来', '餐饮美食', '通信物流', '生活日用', '交通出行', '休闲娱乐', '其他'],
+                    values: [800, 100, 1000, 200, 300, 200, 200, 200]
+                }
+            },
+            {
+                title: '车辆制动距离',
+                type: 'scatter',
+                icon: '🚗',
+                description: '不同速度下车辆的制动距离关系',
+                source: '物理实验数据',
+                dataPoints: 20,
+                data: {
+                    x: Array.from({length: 20}, (_, i) => 10 + i * 10),
+                    y: [0.5, 2.0, 4.4, 7.9, 12.3, 17.7, 24.1, 31.5, 39.9, 49.2, 59.5, 70.8, 83.1, 96.4, 110.7, 126.0, 142.2, 159.4, 177.6, 196.8]
+                }
+            },
+            {
+                title: '正弦余弦曲线(完整版)',
+                type: 'line',
+                icon: '📐',
+                description: '包含标题、图例、网格和参考线的完整三角函数图',
+                source: 'Python matplotlib代码转换',
+                dataPoints: 256,
+                data: {
+                    x: Array.from({length: 256}, (_, i) => -Math.PI + (2 * Math.PI * i) / 255),
+                    y1: Array.from({length: 256}, (_, i) => Math.sin(-Math.PI + (2 * Math.PI * i) / 255)),
+                    y2: Array.from({length: 256}, (_, i) => Math.cos(-Math.PI + (2 * Math.PI * i) / 255))
+                }
+            },
+            {
+                title: '淘宝天猫GMV',
+                type: 'bar',
+                icon: '🛒',
+                description: '阿里巴巴集团2013-2019财年淘宝天猫GMV增长趋势',
+                source: '阿里巴巴财报',
+                dataPoints: 7,
+                data: {
+                    labels: ["FY2013", "FY2014", "FY2015", "FY2016", "FY2017", "FY2018", "FY2019"],
+                    values: [10770, 16780, 24440, 30920, 37670, 48200, 57270]
+                }
+            },
+            {
+                title: '果酱面包配方',
+                type: 'pie',
+                icon: '🍞',
+                description: '果酱面包制作原料配比分析',
+                source: '烘焙配方',
+                dataPoints: 8,
+                data: {
+                    categories: ['面粉', '全麦粉', '酵母', '苹果酱', '鸡蛋', '黄油', '盐', '白糖'],
+                    values: [250, 150, 4, 250, 50, 30, 4, 20]
+                }
+            }
+        ];
+
+        const App = {
+            name: 'App',
+            data() {
+                return {
+                    activeChart: 0,
+                    charts: chartsData,
+                    chartInstance: null,
+                    loading: false,
+                    isFullscreen: false,
+                    animationEnabled: true,
+                    themeColor: 'red'
+                }
+            },
+            computed: {
+                currentChart() {
+                    return this.charts[this.activeChart]
+                }
+            },
+            watch: {
+                activeChart() {
+                    this.$nextTick(() => {
+                        this.renderChart()
+                    })
+                }
+            },
+            mounted() {
+                this.renderChart()
+            },
+            methods: {
+                setActiveChart(index) {
+                    this.activeChart = index
+                },
+                
+                prevChart() {
+                    if (this.activeChart > 0) {
+                        this.activeChart--
+                    }
+                },
+                
+                nextChart() {
+                    if (this.activeChart < this.charts.length - 1) {
+                        this.activeChart++
+                    }
+                },
+                
+                async renderChart() {
+                    this.loading = true
+                    
+                    if (this.chartInstance) {
+                        this.chartInstance.dispose()
+                    }
+                    
+                    await this.$nextTick()
+                    
+                    this.chartInstance = echarts.init(this.$refs.chartRef)
+                    
+                    const option = this.getChartOption()
+                    this.chartInstance.setOption(option)
+                    
+                    window.addEventListener('resize', () => {
+                        this.chartInstance.resize()
+                    })
+                    
+                    this.loading = false
+                },
+                
+                updateChart() {
+                    this.renderChart()
+                },
+                
+                downloadChart() {
+                    if (this.chartInstance) {
+                        const imageData = this.chartInstance.getDataURL({
+                            type: 'png',
+                            pixelRatio: 2,
+                            backgroundColor: '#fff'
+                        })
+                        
+                        const link = document.createElement('a')
+                        link.download = `${this.currentChart.title}.png`
+                        link.href = imageData
+                        link.click()
+                    }
+                },
+                
+                fullscreenChart() {
+                    this.isFullscreen = !this.isFullscreen
+                    this.$nextTick(() => {
+                        this.chartInstance.resize()
+                    })
+                },
+                
+                getChartOption() {
+                    const chart = this.currentChart
+                    const themeColors = {
+                        red: {
+                            primary: '#dc2626',
+                            secondary: '#ef4444',
+                            accent: '#f87171',
+                            background: '#fef2f2'
+                        },
+                        blue: {
+                            primary: '#3b82f6',
+                            secondary: '#60a5fa',
+                            accent: '#93c5fd',
+                            background: '#eff6ff'
+                        },
+                        green: {
+                            primary: '#10b981',
+                            secondary: '#34d399',
+                            accent: '#6ee7b7',
+                            background: '#ecfdf5'
+                        }
+                    }
+                    
+                    const colors = themeColors[this.themeColor]
+                    
+                    const baseOption = {
+                        animation: this.animationEnabled,
+                        backgroundColor: colors.background,
+                        textStyle: {
+                            fontFamily: 'Arial, sans-serif'
+                        }
+                    }
+                    
+                    switch (chart.type) {
+                        case 'line':
+                            return {
+                                ...baseOption,
+                                title: { 
+                                    text: chart.title, 
+                                    left: 'center',
+                                    textStyle: { color: colors.primary, fontSize: 18 }
+                                },
+                                tooltip: { 
+                                    trigger: 'axis',
+                                    backgroundColor: 'rgba(255,255,255,0.95)',
+                                    borderColor: colors.primary,
+                                    textStyle: { color: '#333' }
+                                },
+                                legend: { 
+                                    data: ['正弦', '余弦'], 
+                                    bottom: 10,
+                                    textStyle: { color: colors.primary }
+                                },
+                                grid: { 
+                                    left: '3%', 
+                                    right: '4%', 
+                                    bottom: '15%', 
+                                    top: '15%', 
+                                    containLabel: true 
+                                },
+                                xAxis: {
+                                    type: 'value',
+                                    name: 'x轴',
+                                    nameTextStyle: { color: colors.primary },
+                                    min: -Math.PI * 1.5,
+                                    max: Math.PI * 1.5,
+                                    axisLine: { lineStyle: { color: colors.primary } },
+                                    axisLabel: {
+                                        color: colors.primary,
+                                        formatter: function(value) {
+                                            const labels = {
+                                                [-Math.PI]: '-π',
+                                                [-Math.PI/2]: '-π/2',
+                                                0: '0',
+                                                [Math.PI/2]: 'π/2',
+                                                [Math.PI]: 'π'
+                                            }
+                                            return labels[value] || value.toFixed(2)
+                                        }
+                                    }
+                                },
+                                yAxis: { 
+                                    type: 'value', 
+                                    name: 'y轴',
+                                    nameTextStyle: { color: colors.primary },
+                                    axisLine: { lineStyle: { color: colors.primary } }
+                                },
+                                series: [
+                                    {
+                                        name: '正弦',
+                                        type: 'line',
+                                        data: chart.data.x.map((x, i) => [x, chart.data.y1[i]]),
+                                        smooth: true,
+                                        lineStyle: { width: 3, color: colors.primary },
+                                        itemStyle: { color: colors.primary }
+                                    },
+                                    {
+                                        name: '余弦',
+                                        type: 'line',
+                                        data: chart.data.x.map((x, i) => [x, chart.data.y2[i]]),
+                                        smooth: true,
+                                        lineStyle: { width: 3, color: colors.secondary },
+                                        itemStyle: { color: colors.secondary }
+                                    }
+                                ]
+                            }
+                            
+                        case 'bar':
+                            return {
+                                ...baseOption,
+                                title: { 
+                                    text: chart.title, 
+                                    left: 'center',
+                                    textStyle: { color: colors.primary, fontSize: 18 }
+                                },
+                                tooltip: { 
+                                    trigger: 'axis',
+                                    backgroundColor: 'rgba(255,255,255,0.95)',
+                                    borderColor: colors.primary
+                                },
+                                grid: { 
+                                    left: '3%', 
+                                    right: '4%', 
+                                    bottom: '15%', 
+                                    containLabel: true 
+                                },
+                                xAxis: {
+                                    type: 'category',
+                                    data: chart.data.labels,
+                                    axisLine: { lineStyle: { color: colors.primary } },
+                                    axisLabel: { 
+                                        rotate: 45,
+                                        color: colors.primary 
+                                    }
+                                },
+                                yAxis: { 
+                                    type: 'value',
+                                    axisLine: { lineStyle: { color: colors.primary } },
+                                    axisLabel: { color: colors.primary }
+                                },
+                                series: [{
+                                    type: 'bar',
+                                    data: chart.data.values,
+                                    itemStyle: { 
+                                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                            { offset: 0, color: colors.primary },
+                                            { offset: 1, color: colors.secondary }
+                                        ])
+                                    },
+                                    label: {
+                                        show: true,
+                                        position: 'top',
+                                        formatter: '{c}',
+                                        color: colors.primary
+                                    }
+                                }]
+                            }
+                            
+                        case 'pie':
+                            return {
+                                ...baseOption,
+                                title: { 
+                                    text: chart.title, 
+                                    left: 'center',
+                                    textStyle: { color: colors.primary, fontSize: 18 }
+                                },
+                                tooltip: { 
+                                    trigger: 'item', 
+                                    formatter: '{a} <br/>{b}: {c} ({d}%)',
+                                    backgroundColor: 'rgba(255,255,255,0.95)',
+                                    borderColor: colors.primary
+                                },
+                                legend: { 
+                                    orient: 'vertical',
+                                    right: 10,
+                                    top: 'center',
+                                    data: chart.data.categories,
+                                    textStyle: { color: colors.primary }
+                                },
+                                series: [{
+                                    name: chart.title,
+                                    type: 'pie',
+                                    radius: '60%',
+                                    center: ['40%', '50%'],
+                                    data: chart.data.categories.map((category, index) => ({
+                                        value: chart.data.values[index],
+                                        name: category
+                                    })),
+                                    itemStyle: {
+                                        color: function(params) {
+                                            const colorList = [colors.primary, colors.secondary, colors.accent, '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899']
+                                            return colorList[params.dataIndex % colorList.length]
+                                        }
+                                    },
+                                    emphasis: { 
+                                        itemStyle: { 
+                                            shadowBlur: 10, 
+                                            shadowOffsetX: 0, 
+                                            shadowColor: 'rgba(0, 0, 0, 0.5)' 
+                                        } 
+                                    }
+                                }]
+                            }
+                            
+                        case 'scatter':
+                            return {
+                                ...baseOption,
+                                title: { 
+                                    text: chart.title, 
+                                    left: 'center',
+                                    textStyle: { color: colors.primary, fontSize: 18 }
+                                },
+                                tooltip: { 
+                                    trigger: 'axis',
+                                    backgroundColor: 'rgba(255,255,255,0.95)',
+                                    borderColor: colors.primary
+                                },
+                                grid: { 
+                                    left: '3%', 
+                                    right: '4%', 
+                                    bottom: '15%', 
+                                    containLabel: true 
+                                },
+                                xAxis: { 
+                                    type: 'value', 
+                                    name: '速度(km/h)',
+                                    nameTextStyle: { color: colors.primary },
+                                    axisLine: { lineStyle: { color: colors.primary } }
+                                },
+                                yAxis: { 
+                                    type: 'value', 
+                                    name: '制动距离(m)',
+                                    nameTextStyle: { color: colors.primary },
+                                    axisLine: { lineStyle: { color: colors.primary } }
+                                },
+                                series: [{
+                                    type: 'scatter',
+                                    data: chart.data.x.map((x, i) => [x, chart.data.y[i]]),
+                                    symbolSize: 15,
+                                    itemStyle: { 
+                                        color: colors.primary,
+                                        shadowBlur: 10,
+                                        shadowColor: colors.accent
+                                    }
+                                }]
+                            }
+                            
+                        default:
+                            return baseOption
+                    }
+                }
+            },
+            template: `
+                <div class="app">
+                    <!-- 顶部导航栏 -->
+                    <header class="header">
+                        <div class="header-content">
+                            <div class="logo">
+                                <h1>📊 可视化展示平台</h1>
+                                <span class="tag">022340608</span>
+                            </div>
+                            <nav class="main-nav">
+                                <button 
+                                    v-for="(chart, index) in charts" 
+                                    :key="index"
+                                    :class="['nav-btn', { active: activeChart === index }]"
+                                    @click="setActiveChart(index)"
+                                >
+                                    <span class="nav-icon">{{ chart.icon }}</span>
+                                    {{ chart.title }}
+                                </button>
+                            </nav>
+                        </div>
+                    </header>
+
+                    <!-- 主内容区域 -->
+                    <main class="main-content">
+                        <div class="sidebar">
+                            <div class="chart-info">
+                                <h3>{{ currentChart.title }}</h3>
+                                <p class="chart-description">{{ currentChart.description }}</p>
+                                <div class="chart-stats">
+                                    <div class="stat-item">
+                                        <span class="stat-label">数据点:</span>
+                                        <span class="stat-value">{{ currentChart.dataPoints }}</span>
+                                    </div>
+                                    <div class="stat-item">
+                                        <span class="stat-label">图表类型:</span>
+                                        <span class="stat-value">{{ currentChart.type }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="controls">
+                                <h4>图表控制</h4>
+                                <div class="control-group">
+                                    <label>动画效果:</label>
+                                    <select v-model="animationEnabled" @change="updateChart">
+                                        <option value="true">开启</option>
+                                        <option value="false">关闭</option>
+                                    </select>
+                                </div>
+                                <div class="control-group">
+                                    <label>主题颜色:</label>
+                                    <select v-model="themeColor" @change="updateChart">
+                                        <option value="red">红色主题</option>
+                                        <option value="blue">蓝色主题</option>
+                                        <option value="green">绿色主题</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="chart-area">
+                            <div class="chart-header">
+                                <h2>{{ currentChart.title }}</h2>
+                                <div class="chart-actions">
+                                    <button @click="downloadChart" class="action-btn">📥 下载</button>
+                                    <button @click="fullscreenChart" class="action-btn">🔍 全屏</button>
+                                </div>
+                            </div>
+                            
+                            <div class="chart-container" :class="{ 'fullscreen': isFullscreen }">
+                                <div class="chart" ref="chartRef"></div>
+                                <div v-if="loading" class="chart-loading">
+                                    <div class="spinner"></div>
+                                    <p>图表加载中...</p>
+                                </div>
+                            </div>
+                            
+                            <div class="chart-footer">
+                                <div class="data-source">
+                                    <span>数据来源: {{ currentChart.source }}</span>
+                                </div>
+                                <div class="navigation">
+                                    <button @click="prevChart" :disabled="activeChart === 0" class="nav-arrow">⬅️</button>
+                                    <span class="chart-counter">{{ activeChart + 1 }} / {{ charts.length }}</span>
+                                    <button @click="nextChart" :disabled="activeChart === charts.length - 1" class="nav-arrow">➡️</button>
+                                </div>
+                            </div>
+                        </div>
+                    </main>
+
+                    <!-- 底部信息 -->
+                    <footer class="footer">
+                        <div class="footer-content">
+                            <p>© 2025 可视化展示平台 | 项目编号: 022340608</p>
+                            <p>基于Python matplotlib代码转换的交互式可视化</p>
+                        </div>
+                    </footer>
+                </div>
+            `
+        };
+
+        createApp(App).mount('#app');
+    </script>
+</body>
+</html>
